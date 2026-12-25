@@ -85,6 +85,18 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  // Admin-only: `select: false` keeps these out of every public query unless asked for with "+"
+  notes: {
+    type: String,
+    default: '',
+    trim: true,
+    select: false
+  },
+  atIndrayanis: {
+    type: Boolean,
+    default: false,
+    select: false
+  },
   reviews: [{
     user: {
       type: mongoose.Schema.Types.ObjectId,

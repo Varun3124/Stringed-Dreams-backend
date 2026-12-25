@@ -86,4 +86,35 @@ describeIfDb('API with MongoDB', () => {
     expect(list).toHaveLength(1);
     expect(list[0].name).toBe('Blue Bead Bracelet');
   });
+
+  test('keeps admin-only fields out of public routes, and restores them after a delete', async () => {
+    await User.updateOne({ email: user.email }, { role: 'admin' });
+    const auth = { Authorization: `Bearer ${token}` };
+    const { _id } = await Product.findOne({ name: 'Blue Bead Bracelet' });
+    const secret = { notes: 'Clasp is loose', atIndrayanis: true };
+
+    await request(app).put(`/api/admin/products/${_id}`).set(auth).send(secret).expect(200);
+    const listed = await request(app).get('/api/products');
+    const single = await request(app).get(`/api/products/${_id}`);
+    [listed.body[0], single.body].forEach((product) => {
+      expect(product).not.toHaveProperty('notes');
+      expect(product).not.toHaveProperty('atIndrayanis');
+    });
+
+    const deleted = await request(app).delete(`/api/admin/products/${_id}`).set(auth);
+    await request(app).post('/api/admin/products/restore').set(auth).send({ product: deleted.body.product }).expect(201);
+    const admin = await request(app).get('/api/admin/products').set(auth);
+    expect(admin.body[0]).toMatchObject(secret);
+  });
+
+  test('saves the featured order through bulk-update', async () => {
+    const auth = { Authorization: `Bearer ${token}` };
+    const { _id } = await Product.findOne({ name: 'Blue Bead Bracelet' });
+    const send = (carouselOrder) => request(app).put('/api/admin/products/bulk-update').set(auth)
+      .send({ updates: [{ id: _id, changes: { carouselOrder } }] });
+
+    await send(4).expect(200);
+    expect((await Product.findById(_id)).carouselOrder).toBe(4);
+    await send(-1).expect(400);
+  });
 });

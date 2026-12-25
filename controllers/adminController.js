@@ -13,7 +13,7 @@ const CATEGORY_ORDER = { displayOrder: 1, createdAt: 1, _id: 1 };
 const getAllProducts = async (req, res) => {
   try {
     // Images are served separately (GET /api/products/:id/image)
-    const products = await Product.find({}).select('-image -reviews').sort({ createdAt: -1 });
+    const products = await Product.find({}).select('-image -reviews +notes +atIndrayanis').sort({ createdAt: -1 });
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -128,7 +128,7 @@ const updateProduct = async (req, res) => {
   }
 };
 
-const BULK_UPDATE_FIELDS = ['color', 'beadType', 'price', 'discountPrice', 'stock', 'featuredInCarousel'];
+const BULK_UPDATE_FIELDS = ['color', 'beadType', 'price', 'discountPrice', 'stock', 'featuredInCarousel', 'carouselOrder'];
 
 const toValidAmount = (value, label) => {
   const num = Number(value);
@@ -169,6 +169,7 @@ const bulkUpdateProducts = async (req, res) => {
       });
       if ('price' in set) set.price = toValidAmount(set.price, 'Price');
       if ('stock' in set) set.stock = toValidAmount(set.stock, 'Stock');
+      if ('carouselOrder' in set) set.carouselOrder = toValidAmount(set.carouselOrder, 'Carousel order');
       if ('featuredInCarousel' in set) set.featuredInCarousel = Boolean(set.featuredInCarousel);
       if (touchesPricing(set)) resolveDiscountPrice(product, set);
 
@@ -190,7 +191,7 @@ const bulkUpdateProducts = async (req, res) => {
 const deleteProduct = async (req, res) => {
   try {
     // Raw document (with its image and reviews), so the admin page can undo the delete
-    const product = await Product.findById(req.params.id).lean();
+    const product = await Product.findById(req.params.id).select('+notes +atIndrayanis').lean();
 
     if (!product) {
       return res.status(404).json({ message: 'Product not found' });
