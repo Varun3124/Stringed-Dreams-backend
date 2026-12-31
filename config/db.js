@@ -147,12 +147,16 @@ const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI);
     console.log(`MongoDB Connected: ${conn.connection.host}`);
-    await migrateListFields(['color', 'beadType']);
-    await migrateImageVersions();
-    await migrateDiscountPrices();
-    await migrateCategoryOrder();
-    await stripFavoriteImageCopies();
-    await syncLikesCount();
+    // Together, so waking a sleeping server is quicker: each touches different fields and
+    // handles its own errors
+    await Promise.all([
+      migrateListFields(['color', 'beadType']),
+      migrateImageVersions(),
+      migrateDiscountPrices(),
+      migrateCategoryOrder(),
+      stripFavoriteImageCopies(),
+      syncLikesCount()
+    ]);
   } catch (error) {
     console.error(`Error: ${error.message}`);
     process.exit(1);
