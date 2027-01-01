@@ -73,7 +73,7 @@ The `Dockerfile` has three stages: `deps` (production dependencies only), `test`
 3. **Docker**: builds the image, starts it next to MongoDB and checks `/api/health`; on `main` pushes it to `ghcr.io/varun3124/stringed-dreams-backend`
 4. **Deploy** (`main` pushes only): triggers the Render deploy hook (`RENDER_DEPLOY_HOOK` secret), then waits until `BACKEND_URL/api/health` reports the new commit
 
-Pull requests run steps 1–3 and never deploy. Dependabot opens weekly update PRs for npm packages, Actions and the Docker base image.
+Pull requests run steps 1–3 and never deploy. Dependabot opens one update PR a month covering npm packages, Actions and the Docker base image (major npm and Docker versions are skipped).
 
 ## Inquiry emails
 When a customer starts a conversation or sends a message, every admin account (plus `ADMIN_EMAILS`) gets an email. It contains the message, the customer's email and phone, any referenced product or collection with a link, and a link to the dashboard. Replying to the email writes to the customer directly.
